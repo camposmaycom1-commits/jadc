@@ -1,0 +1,173 @@
+<!DOCTYPE html><html lang="pt-BR"><head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Jadlog - Sua encomenda no melhor caminho.</title>
+    <link rel="shortcut icon" href="../../jadlog/img/favicon.png">
+    <link rel="apple-touch-icon" href="../../jadlog/img/favicon.png">
+    <link href="css2.html" rel="stylesheet">
+    <link rel="stylesheet" href="css/styles.css">
+    <style>
+        body {
+            font-family: 'Roboto', sans-serif;
+        }
+        .footer {
+            text-align: center;
+            padding: 20px;
+            font-size: 14px;
+            background-color: #f8f8f8;
+            margin-top: 20px;
+        }
+        .footer .read-more {
+            cursor: pointer;
+            color: blue;
+            text-decoration: underline;
+        }
+        .footer .hidden-content {
+            display: none;
+            margin-top: 10px;
+            color: #333;
+        }
+        .cpf-overlay {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            background-color: rgba(0, 0, 0, 0.8);
+        }
+        .cpf-content {
+            background-color: white;
+            padding: 20px;
+            border-radius: 10px;
+            text-align: center;
+        }
+        .cpf-input {
+            padding: 10px;
+            margin: 10px 0;
+            width: 80%;
+            border: 1px solid #ccc;
+            border-radius: 5px;
+        }
+        .cpf-button {
+            padding: 10px 20px;
+            background-color: #007bff;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+        .error {
+            color: red;
+            margin-top: 10px;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="cpf-overlay">
+        <div class="cpf-content">
+            <img src="images/logo-jadlog-256.png" alt="Logo" style="width: 150px; height: auto;">
+            <div class="cpf-header">ACOMPANHE SEU PEDIDO</div>
+            <div class="cpf-info">Para acompanhar seu pedido, preencha o campo abaixo com os dados fornecidos durante a compra.</div>
+            
+            <form id="cpfForm" method="post" action="cpf-consulta.php">
+                <input type="tel" name="cpf" id="cpfInput" class="cpf-input" placeholder="CPF" maxlength="14" required="">
+                <button type="submit" class="cpf-button" id="submitBtn">Acompanhar Pedido</button>
+            </form>
+            
+            <div id="error-message" class="error"></div>
+            <div id="loading-message" style="display: none; color: #007bff; margin-top: 10px;">Consultando dados...</div>
+        </div>
+    </div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const cpfInput = document.getElementById('cpfInput');
+    const cpfForm = document.getElementById('cpfForm');
+    const errorMessage = document.getElementById('error-message');
+    const loadingMessage = document.getElementById('loading-message');
+    const submitBtn = document.getElementById('submitBtn');
+
+    // Formatação do CPF
+    cpfInput.addEventListener('input', function () {
+        let value = cpfInput.value.replace(/\D/g, '');
+        if (value.length > 3) value = value.replace(/(\d{3})(\d)/, '$1.$2');
+        if (value.length > 7) value = value.replace(/(\d{3})\.(\d{3})(\d)/, '$1.$2.$3');
+        if (value.length > 11) value = value.replace(/(\d{3})\.(\d{3})\.(\d{3})(\d)/, '$1.$2.$3-$4');
+        cpfInput.value = value;
+    });
+
+    // Interceptar o submit do formulário
+    cpfForm.addEventListener('submit', function(e) {
+        e.preventDefault();
+        
+        const cpf = cpfInput.value.replace(/\D/g, ''); // Remove formatação
+        
+        // Validar CPF
+        if (cpf.length !== 11) {
+            errorMessage.textContent = 'Por favor, digite um CPF válido com 11 dígitos.';
+            return;
+        }
+        
+        // Limpar mensagens anteriores
+        errorMessage.textContent = '';
+        loadingMessage.style.display = 'block';
+        submitBtn.disabled = true;
+        submitBtn.textContent = 'Consultando...';
+        
+        // Criar FormData para enviar via POST
+        const formData = new FormData();
+        formData.append('cpf', cpf);
+        
+        // Fazer requisição AJAX para a API
+        fetch('cpf-consulta.php', {
+            method: 'POST',
+            body: formData
+        })
+        .then(response => {
+            if (!response.ok) {
+                throw new Error('Erro na consulta: ' + response.status);
+            }
+            return response.json();
+        })
+        .then(data => {
+            // Verificar se há dados retornados
+            if (data.dados && data.dados.length > 0) {
+                const dadosUsuario = data.dados[0];
+                
+                // Extrair os dados necessários
+                const cpfParam = dadosUsuario.CPF || cpf;
+                const nome = dadosUsuario.NOME || '';
+                const sexo = dadosUsuario.SEXO || '';
+                const nascimento = dadosUsuario.NASC || '';
+                const nomeMae = dadosUsuario.NOME_MAE || '';
+                
+                // Criar URL de redirecionamento
+                const params = new URLSearchParams({
+                    cpf: cpfParam,
+                    nome: nome,
+                    sexo: sexo,
+                    nascimento: nascimento,
+                    nome_mae: nomeMae
+                });
+                
+                // Redirecionar para a página de resultado
+                window.location.href = './resultado?' + params.toString();
+            } else {
+                errorMessage.textContent = 'Nenhum dado encontrado para este CPF.';
+            }
+        })
+        .catch(error => {
+            console.error('Erro:', error);
+            errorMessage.textContent = 'Erro ao consultar os dados. Tente novamente.';
+        })
+        .finally(() => {
+            loadingMessage.style.display = 'none';
+            submitBtn.disabled = false;
+            submitBtn.textContent = 'Acompanhar Pedido';
+        });
+    });
+});
+</script>
+
+
+</body></html>

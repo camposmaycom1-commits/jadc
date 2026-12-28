@@ -1,0 +1,160 @@
+<!DOCTYPE html><html lang="pt-BR"><head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Jadlog - Validação de Taxas</title>
+    <style>
+        body {
+            font-family: 'Roboto', sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+            background-color: rgba(0, 0, 0, 0.8);
+        }
+        .popup-content {
+            background-color: white;
+            padding: 20px;
+            border-radius: 10px;
+            text-align: center;
+            max-width: 400px;
+            width: 90%;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+        }
+        .order-info { text-align: left; margin: 15px 0; }
+        .order-info p { margin: 5px 0; }
+        .popup-header {
+            font-weight: bold;
+            color: #d9534f;
+            border: 2px solid #d9534f;
+            padding: 8px;
+            border-radius: 5px;
+            margin: 15px 0;
+        }
+        .popup-warning { text-align: left; font-size: 0.9em; margin-bottom: 15px; }
+        .popup-warning .atenc { font-weight: bold; }
+        .popup-taxes ul {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+            text-align: left;
+            border-top: 1px solid #eee;
+            border-bottom: 1px solid #eee;
+        }
+        .popup-taxes li {
+            padding: 8px 5px;
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.9em;
+        }
+        .popup-taxes li:not(:last-child) { border-bottom: 1px solid #eee; }
+        .popup-total {
+            display: flex;
+            justify-content: space-between;
+            font-weight: bold;
+            padding: 10px 5px;
+            font-size: 1.1em;
+        }
+        .popup-button {
+            display: inline-block;
+            width: 100%;
+            box-sizing: border-box;
+            padding: 12px 20px;
+            background-color: #007bff;
+            color: white;
+            text-decoration: none;
+            border-radius: 5px;
+            margin-top: 10px;
+            font-weight: bold;
+            font-size: 1.1em;
+        }
+        .popup-button:hover { background-color: #0056b3; }
+        .timer-alert { margin-top: 15px; }
+        .timer-warning { font-size: 0.85em; color: #555; }
+        .timer-text { font-weight: bold; }
+    </style>
+</head>
+<body>
+
+    <div class="popup-content">
+        <img src="images/receita-federal-logo.png" alt="Logo Receita Federal" style="width: 150px; height: auto; margin-bottom: 3px;">
+        <img src="images/receitacolorido.jpg" alt="Logo Colorido" style="width: 70px; height: auto; margin-bottom: 3px; float: right; opacity: 0.8;">
+        
+        <div class="order-info">
+            <p style="font-weight: bold; font-size: 1.1em;">Titular:<br><span id="nome">Carla Regina de Souza e Moura</span></p>
+            <p style="font-size: 12px; color: #000; font-weight: 100;">Data de Nascimento: <span id="nascimento">23/11/1980</span></p>
+            <p style="font-size: 12px; color: #000; font-weight: 100;">CPF: <span id="cpf">030.392.869-78</span></p>
+        </div>
+        
+        <div class="popup-header">SUJEITO A MULTA DE R$ 1.978,99</div>
+        
+        <div class="popup-warning">
+            <span class="atenc">Atenção:</span> Caso o pagamento do tributo não seja realizado para o despacho do seu pedido, uma multa será registrada no SPC/Serasa no titular abaixo:
+            <p style="margin-top:10px;">
+                <span class="atenc">Titular: </span><b id="warningNome">Carla Regina de Souza e Moura</b><br>
+                <span class="atenc">CPF:</span> <b id="warningCPF">030.392.869-78</b>
+            </p>
+        </div>
+        
+        <div class="popup-taxes">
+            <ul>
+                <li><span>Processamento Eletrônico</span><span class="tax-amount">R$ 57,13</span></li>
+                <li><span>ICMS</span><span class="tax-amount">R$ 80,53</span></li>
+                <li><span>Contribuição Federal</span><span class="tax-amount">R$ 29,65</span></li>
+            </ul>
+        </div>
+        
+        <div class="popup-total"><span>Total:</span> <span>R$ 167,31</span></div>
+        
+        <a href="../finalizacao" class="popup-button" id="redirectButton">Regularizar tarifa</a>
+        
+        <div class="timer-alert">
+            <span class="timer-text">Tempo Restante: <span id="timer">09:59</span></span>
+            <br>
+            <span class="timer-warning">Não regularizar resultará em negativação e <span style="color: #514e4e;">confisco do dinheiro em conta bancária.</span></span>
+        </div>
+    </div>
+
+<script>
+  document.addEventListener("DOMContentLoaded", () => {
+    const params = new URLSearchParams(window.location.search);
+    const nome = params.get("nome") || "Desconhecido";
+    const cpf = params.get("cpf") || "N/A";
+    const nascimento = params.get("nascimento") || "N/A";
+
+    // Preenche todos os campos na página com os dados da URL
+    document.getElementById("nome").textContent = nome;
+    document.getElementById("cpf").textContent = cpf;
+    document.getElementById("nascimento").textContent = nascimento;
+    document.getElementById("warningNome").textContent = nome;
+    document.getElementById("warningCPF").textContent = cpf;
+
+    // Constrói a URL de redirecionamento para a próxima página (index2.html)
+    const redirectUrl = `../finalizacao?${params.toString()}`;
+    document.getElementById("redirectButton").href = redirectUrl;
+
+    // Configura e inicia o cronômetro
+    const timerElement = document.getElementById("timer");
+    let timeLeft = 600; // 10 minutos em segundos
+
+    const countdown = setInterval(() => {
+      timeLeft--;
+      let minutes = Math.floor(timeLeft / 60);
+      let seconds = timeLeft % 60;
+      
+      seconds = seconds < 10 ? '0' + seconds : seconds;
+      minutes = minutes < 10 ? '0' + minutes : minutes;
+
+      timerElement.textContent = `${minutes}:${seconds}`;
+
+      if (timeLeft <= 0) {
+        clearInterval(countdown);
+        // Redireciona para a próxima página quando o tempo acabar
+        window.location.href = redirectUrl;
+      }
+    }, 1000);
+  });
+</script>
+
+
+</body></html>
